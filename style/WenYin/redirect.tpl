@@ -5,13 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- forum_head -->
 </head>
-<body class="bg-light">
+<body class="wy-standalone wy-center">
 <!-- forum_messages -->
-<div <!-- forum_page --> class="brd-page">
-<div id="brd-wrap" class="brd">
-<div class="container py-4">
-<!-- forum_main -->
-</div>
+<div id="brd-wrap" class="brd-page">
+<div id="brd-redirect" class="brd">
+<!-- forum_redir_main -->
+<!-- forum_debug -->
 </div>
 </div>
 <!-- forum_javascript -->

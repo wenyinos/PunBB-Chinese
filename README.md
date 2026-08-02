@@ -5,7 +5,7 @@
 ## 特性
 
 - 完整简体中文语言包（`lang/Chinese/`）
-- 双主题支持：Oxygen（经典）+ Pixel（Bootstrap 5 现代风格）
+- 双主题支持：Oxygen（经典）+ WenYin（紫色现代风格）
 - PHP 8.4+ 兼容（已移除已弃用函数、修复类型安全）
 - bcrypt 密码哈希（自动升级旧 SHA1/MD5 哈希）
 - 增强的安全防护（CSRF、XSS、SQL 注入、会话固定、Host 头注入等）
@@ -33,7 +33,7 @@
 ├── lang/             语言包（English/、Chinese/）
 ├── style/            主题样式
 │   ├── Oxygen/       经典主题
-│   └── Pixel/        Bootstrap 5 现代主题（离线运行，含 FontAwesome 6）
+│   └── WenYin/       紫色现代主题（离线运行，仿 wenyinos.com 风格）
 ├── cache/            模板缓存
 └── img/              图片及头像
 ```
@@ -43,10 +43,10 @@
 ### Oxygen（经典主题）
 PunBB 原版主题，轻量简洁。
 
-### Pixel（Bootstrap 5 现代主题）
-基于 [Pixel Bootstrap UI Kit](https://github.com/Themesberg/pixel-bootstrap-ui-kit) 设计，采用 Bootstrap 5 + FontAwesome 6，全离线运行，无外部 CDN 依赖。
+### WenYin（紫色现代主题）
+视觉风格仿照 [wenyinos.com](https://wenyinos.com/)，紫色渐变头部 + 卡片化布局，完全自包含，全离线运行，无外部 CDN 依赖。
 
-切换方式：管理后台 → 设置 → 默认样式 → 选择 `Pixel`。
+切换方式：管理后台 → 设置 → 默认样式 → 选择 `WenYin`。
 
 ## 安全审计
 
