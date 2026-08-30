@@ -73,7 +73,10 @@ if ($action == 'change_pass')
 
 		($hook = get_hook('pf_change_pass_key_supplied')) ? eval($hook) : null;
 
-		if ($key == '' || $key != $user['activate_key'])
+		if ($key == '' || !hash_equals((string)$user['activate_key'], (string)$key))
+			message(sprintf($lang_profile['Pass key bad'], '<a href="mailto:'.forum_htmlencode($forum_config['o_admin_email']).'">'.forum_htmlencode($forum_config['o_admin_email']).'</a>'));
+		// Reject expired keys: 72h for unverified registrations, 24h for password reset e-mails
+		else if (($user['group_id'] == FORUM_UNVERIFIED && $user['registered'] < time() - 259200) || ($user['group_id'] != FORUM_UNVERIFIED && intval($user['last_email_sent']) < time() - 86400))
 			message(sprintf($lang_profile['Pass key bad'], '<a href="mailto:'.forum_htmlencode($forum_config['o_admin_email']).'">'.forum_htmlencode($forum_config['o_admin_email']).'</a>'));
 		else
 		{
@@ -94,9 +97,10 @@ if ($action == 'change_pass')
 				{
 					$new_password_hash = forum_hash_password($new_password1);
 
+					// Rotate the salt: invalidates any previously issued remember-me cookies
 					$query = array(
 						'UPDATE'	=> 'users',
-						'SET'		=> 'password=\''.$new_password_hash.'\', activate_key=NULL',
+						'SET'		=> 'password=\''.$new_password_hash.'\', salt=\''.$forum_db->escape(random_key(12)).'\', activate_key=NULL',
 						'WHERE'		=> 'id='.$id
 					);
 
@@ -236,9 +240,7 @@ if ($action == 'change_pass')
 		$authorized = false;
 		if (!empty($user['password']))
 		{
-			$old_password_hash = forum_hash($old_password, $user['salt']);
-
-			if (hash_equals($user['password'], $old_password_hash) || $forum_user['is_admmod'])
+			if (password_verify($old_password, $user['password']) || hash_equals($user['password'], forum_hash($old_password, $user['salt'])) || $forum_user['is_admmod'])
 				$authorized = true;
 		}
 
@@ -249,10 +251,11 @@ if ($action == 'change_pass')
 		if (empty($errors))
 		{
 			$new_password_hash = forum_hash_password($new_password1);
+			$new_salt = random_key(12);
 
 			$query = array(
 				'UPDATE'	=> 'users',
-				'SET'		=> 'password=\''.$new_password_hash.'\'',
+				'SET'		=> 'password=\''.$new_password_hash.'\', salt=\''.$forum_db->escape($new_salt).'\'',
 				'WHERE'		=> 'id='.$id
 			);
 
@@ -264,7 +267,10 @@ if ($action == 'change_pass')
 				$cookie_data = @explode('|', base64_decode($_COOKIE[$cookie_name]));
 
 				$expire = ($cookie_data[2] > time() + $forum_config['o_timeout_visit']) ? time() + 1209600 : time() + $forum_config['o_timeout_visit'];
-				forum_setcookie($cookie_name, base64_encode($forum_user['id'].'|'.$new_password_hash.'|'.$expire.'|'.sha1($user['salt'].$new_password_hash.forum_hash($expire, $user['salt']))), $expire);
+
+				// Rotating the salt invalidates old remember-me cookies; issue a fresh random token
+				$remember_token = random_key(32, false, true);
+				forum_setcookie($cookie_name, base64_encode($forum_user['id'].'|'.$remember_token.'|'.$expire.'|'.sha1($new_salt.$remember_token.forum_hash($expire, $new_salt))), $expire);
 			}
 
 			// Add flash message
@@ -409,7 +415,9 @@ else if ($action == 'change_email')
 
 		($hook = get_hook('pf_change_email_key_supplied')) ? eval($hook) : null;
 
-		if ($key == '' || $key != $user['activate_key'])
+		if ($key == '' || !hash_equals((string)$user['activate_key'], (string)$key))
+			message(sprintf($lang_profile['E-mail key bad'], '<a href="mailto:'.forum_htmlencode($forum_config['o_admin_email']).'">'.forum_htmlencode($forum_config['o_admin_email']).'</a>'));
+		else if (intval($user['last_email_sent']) < time() - 86400)
 			message(sprintf($lang_profile['E-mail key bad'], '<a href="mailto:'.forum_htmlencode($forum_config['o_admin_email']).'">'.forum_htmlencode($forum_config['o_admin_email']).'</a>'));
 		else
 		{
@@ -512,7 +520,7 @@ else if ($action == 'change_email')
 			// Save new e-mail and activation key
 			$query = array(
 				'UPDATE'	=> 'users',
-				'SET'		=> 'activate_string=\''.$forum_db->escape($new_email).'\', activate_key=\''.$new_email_key.'\'',
+				'SET'		=> 'activate_string=\''.$forum_db->escape($new_email).'\', activate_key=\''.$new_email_key.'\', last_email_sent='.time(),
 				'WHERE'		=> 'id='.$id
 			);
 
@@ -841,7 +849,7 @@ else if (isset($_POST['update_forums']))
 	$result = $forum_db->query_build($query) or error(__FILE__, __LINE__);
 	while ($cur_forum = $forum_db->fetch_assoc($result))
 	{
-		$cur_moderators = ($cur_forum['moderators'] != '') ? unserialize($cur_forum['moderators']) : array();
+				$cur_moderators = forum_safe_unserialize($cur_forum['moderators']);
 
 		// If the user should have moderator access (and he/she doesn't already have it)
 		if (in_array($cur_forum['id'], $moderator_in) && !in_array($id, $cur_moderators))
@@ -1349,7 +1357,7 @@ else if (isset($_POST['form_sent']))
 				$result = $forum_db->query_build($query) or error(__FILE__, __LINE__);
 				while ($cur_forum = $forum_db->fetch_assoc($result))
 				{
-					$cur_moderators = ($cur_forum['moderators'] != '') ? unserialize($cur_forum['moderators']) : array();
+					$cur_moderators = forum_safe_unserialize($cur_forum['moderators']);
 
 					if (in_array($id, $cur_moderators))
 					{
@@ -2916,7 +2924,7 @@ if ($forum_page['has_required']): ?>
 					$cur_category = $cur_forum['cid'];
 				}
 
-				$moderators = ($cur_forum['moderators'] != '') ? unserialize($cur_forum['moderators']) : array();
+				$moderators = forum_safe_unserialize($cur_forum['moderators']);
 
 				echo "\t\t\t\t\t\t\t".'<div class="checklist-item"><span class="fld-input"><input type="checkbox" id="fld'.(++$forum_page['fld_count']).'" name="moderator_in['.$cur_forum['fid'].']" value="1"'.((in_array($id, $moderators)) ? ' checked="checked"' : '').' /></span> <label for="fld'.$forum_page['fld_count'].'">'.forum_htmlencode($cur_forum['forum_name']).'</label></div>'."\n";
 				

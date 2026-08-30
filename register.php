@@ -209,7 +209,8 @@ else if (isset($_POST['form_sent']))
 
 			$initial_group_id = ($forum_config['o_regs_verify'] == '0') ? $forum_config['o_default_user_group'] : FORUM_UNVERIFIED;
 			$salt = random_key(12);
-			$password_hash = forum_hash($password1, $salt);
+			// New registrations get a bcrypt hash (SHA1 was crackable offline at high speed)
+			$password_hash = forum_hash_password($password1);
 
 			// Validate timezone and DST
 			$timezone = (isset($_POST['timezone'])) ? floatval($_POST['timezone']) : $forum_config['o_default_timezone'];
@@ -288,8 +289,9 @@ else if (isset($_POST['form_sent']))
 
 			$expire = time() + $forum_config['o_timeout_visit'];
 
-			forum_setcookie($cookie_name, base64_encode($new_uid.'|'.$password_hash.'|'.$expire.'|'.sha1($salt.$password_hash.forum_hash($expire, $salt))), $expire);
-
+			// Remember-me cookie: random token signed with the user's salt (never the password hash)
+			$remember_token = random_key(32, false, true);
+			forum_setcookie($cookie_name, base64_encode($new_uid.'|'.$remember_token.'|'.$expire.'|'.sha1($salt.$remember_token.forum_hash($expire, $salt))), $expire);
 			redirect(forum_link($forum_url['index']), $lang_profile['Reg complete']);
 		}
 	}

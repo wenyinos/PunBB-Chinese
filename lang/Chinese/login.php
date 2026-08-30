@@ -13,6 +13,7 @@ $lang_login = array(
 'E-mail address help'				=>	'请输入您在个人资料中设置的电子邮件地址。',
 'Login errors'						=>	'<strong>警告！</strong>登录前请修正以下错误：',
 'Wrong user/pass'					=>	'用户名和/或密码不正确。',
+'Login locked'							=>	'登录失败次数过多，请等待 %s 分钟后再试。',
 'Login redirect'					=>	'登录成功。',
 'Logout redirect'					=>	'已退出。',
 'No e-mail match'					=>	'没有使用电子邮件地址 %s 注册的用户。',

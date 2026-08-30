@@ -50,7 +50,7 @@ function generate_config_file()
 {
 	global $db_type, $db_host, $db_name, $db_username, $db_password, $db_prefix, $base_url, $cookie_name;
 
-	$config_body = '<?php'."\n\n".'$db_type = \''.$db_type."';\n".'$db_host = \''.$db_host."';\n".'$db_name = \''.addslashes($db_name)."';\n".'$db_username = \''.addslashes($db_username)."';\n".'$db_password = \''.addslashes($db_password)."';\n".'$db_prefix = \''.addslashes($db_prefix)."';\n".'$p_connect = false;'."\n\n".'$base_url = \''.$base_url.'\';'."\n\n".'$cookie_name = '."'".$cookie_name."';\n".'$cookie_domain = '."'';\n".'$cookie_path = '."'/';\n".'$cookie_secure = 0;'."\n\ndefine('FORUM', 1);";
+	$config_body = '<?php'."\n\n".'$db_type = \''.$db_type."';\n".'$db_host = \''.$db_host."';\n".'$db_name = \''.addslashes($db_name)."';\n".'$db_username = \''.addslashes($db_username)."';\n".'$db_password = \''.addslashes($db_password)."';\n".'$db_prefix = \''.addslashes($db_prefix)."';\n".'$p_connect = false;'."\n\n".'$base_url = \''.addslashes($base_url).'\';'."\n\n".'$cookie_name = '."'".addslashes($cookie_name)."';\n".'$cookie_domain = '."'';\n".'$cookie_path = '."'/';\n".'$cookie_secure = 0;'."\n\ndefine('FORUM', 1);";
 
 	// Add forum options
 	$config_body .= "\n\n// Enable DEBUG mode by removing // from the following line\n//define('FORUM_DEBUG', 1);";
@@ -116,7 +116,8 @@ if (!isset($_POST['form_sent']))
 		error($lang_install['No database support']);
 
 	// Make an educated guess regarding base_url
-	$base_url_guess = ((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') ? 'https://' : 'http://').preg_replace('/:80$/', '', $_SERVER['HTTP_HOST']).substr(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), 0, -6);
+	$safe_host = isset($_SERVER['HTTP_HOST']) ? preg_replace('/[^a-zA-Z0-9\.\-:]/', '', $_SERVER['HTTP_HOST']) : 'localhost';
+	$base_url_guess = ((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') ? 'https://' : 'http://').preg_replace('/:80$/', '', $safe_host).substr(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), 0, -6);
 	if (substr($base_url_guess, -1) == '/')
 		$base_url_guess = substr($base_url_guess, 0, -1);
 
@@ -295,7 +296,7 @@ if (!isset($_POST['form_sent']))
 			<div class="sf-set set3">
 				<div class="sf-box text required">
 					<label for="fld10"><span><?php echo $lang_install['Base URL'] ?></span> <small><?php echo $lang_install['Base URL help'] ?></small></label><br />
-					<span class="fld-input"><input id="fld10" type="url" name="req_base_url" value="<?php echo $base_url_guess ?>" size="35" maxlength="100" required /></span>
+			<span class="fld-input"><input id="fld10" type="url" name="req_base_url" value="<?php echo forum_htmlencode($base_url_guess) ?>" size="35" maxlength="100" required /></span>
 				</div>
 			</div>
 <?php
@@ -412,8 +413,13 @@ else
 	// Make sure board title and description aren't left blank
 	$board_title = 'My PunBB forum';
 	$board_descrip = 'Unfortunately no one can be told what PunBB is — you have to see it for yourself';
+	// Validate the base URL (scheme must be http/https, host required, no query/fragment/userinfo)
+	$base_url_parts = @parse_url($base_url);
+	if (!$base_url_parts || !in_array(strtolower(isset($base_url_parts['scheme']) ? $base_url_parts['scheme'] : ''), array('http', 'https')) || empty($base_url_parts['host']) || isset($base_url_parts['user']) || isset($base_url_parts['pass']) || isset($base_url_parts['query']) || isset($base_url_parts['fragment']))
+		error('The base URL you entered is invalid. It must be a valid http:// or https:// URL.');
 
 	if (utf8_strlen($base_url) == 0)
+		error($lang_install['Missing base url']);
 		error($lang_install['Missing base url']);
 
 	if (!file_exists(FORUM_ROOT.'lang/'.$default_lang.'/common.php'))

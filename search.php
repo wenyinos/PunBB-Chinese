@@ -192,7 +192,7 @@ if (isset($query))
 
 		$forum_page['item_header'] = array();
 		$forum_page['item_header']['subject']['title'] = '<strong class="subject-title">'.$lang_forum['Topics'].'</strong>';
-		$forum_page['item_header']['info']['forum'] = '<strong class="info-forum">'.$lang_forum['Forum'].'</strong>';
+			$forum_page['item_body']['info']['forum'] = '<li class="info-forum"><span class="label">'.$lang_search['Posted in'].'</span><a href="'.forum_link($forum_url['forum'], array($cur_set['forum_id'], sef_friendly($cur_set['forum_name']))).'">'.forum_htmlencode($cur_set['forum_name']).'</a></li>';
 		$forum_page['item_header']['info']['replies'] = '<strong class="info-replies">'.$lang_forum['replies'].'</strong>';
 		$forum_page['item_header']['info']['lastpost'] = '<strong class="info-lastpost">'.$lang_forum['last post'].'</strong>';
 
@@ -452,7 +452,7 @@ if (isset($query))
 				$forum_page['item_status']['redirect'] = 'redirect';
 
 				if ($cur_set['forum_desc'] != '')
-					$forum_page['item_subject']['desc'] = $cur_set['forum_desc'];
+					$forum_page['item_subject']['desc'] = forum_htmlencode($cur_set['forum_desc']);
 
 				$forum_page['item_subject']['redirect'] = '<span>'.$lang_index['External forum'].'</span>';
 
@@ -479,7 +479,7 @@ if (isset($query))
 
 				// Setup the forum description and mod list
 				if ($cur_set['forum_desc'] != '')
-					$forum_page['item_subject']['desc'] = $cur_set['forum_desc'];
+					$forum_page['item_subject']['desc'] = forum_htmlencode($cur_set['forum_desc']);
 
 				($hook = get_hook('se_results_forums_row_normal_pre_item_subject_merge')) ? eval($hook) : null;
 

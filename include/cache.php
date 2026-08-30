@@ -462,9 +462,9 @@ function generate_hooks_cache()
 	while ($cur_hook = $forum_db->fetch_assoc($result))
 	{
 		$load_ext_info = '$GLOBALS[\'ext_info_stack\'][] = array('."\n".
-			'\'id\'				=> \''.$cur_hook['extension_id'].'\','."\n".
-			'\'path\'			=> FORUM_ROOT.\'extensions/'.$cur_hook['extension_id'].'\','."\n".
-			'\'url\'			=> $GLOBALS[\'base_url\'].\'/extensions/'.$cur_hook['extension_id'].'\','."\n".
+			'\'id\'				=> \''.addslashes($cur_hook['extension_id']).'\','."\n".
+			'\'path\'			=> FORUM_ROOT.\'extensions/'.addslashes($cur_hook['extension_id']).'\','."\n".
+			'\'url\'			=> $GLOBALS[\'base_url\'].\'/extensions/'.addslashes($cur_hook['extension_id']).'\','."\n".
 			'\'dependencies\'	=> array ('."\n";
 
 		$dependencies = explode('|', substr($cur_hook['dependencies'], 1, -1));
@@ -474,10 +474,10 @@ function generate_hooks_cache()
 			if (empty($cur_dependency))
 				continue;
 
-			$load_ext_info .= '\''.$cur_dependency.'\'	=> array('."\n".
-				'\'id\'				=> \''.$cur_dependency.'\','."\n".
-				'\'path\'			=> FORUM_ROOT.\'extensions/'.$cur_dependency.'\','."\n".
-				'\'url\'			=> $GLOBALS[\'base_url\'].\'/extensions/'.$cur_dependency.'\'),'."\n";
+			$load_ext_info .= '\''.addslashes($cur_dependency).'\'	=> array('."\n".
+				'\'id\'				=> \''.addslashes($cur_dependency).'\','."\n".
+				'\'path\'			=> FORUM_ROOT.\'extensions/'.addslashes($cur_dependency).'\','."\n".
+				'\'url\'			=> $GLOBALS[\'base_url\'].\'/extensions/'.addslashes($cur_dependency).'\'),'."\n";
 		}
 
 		$load_ext_info .= ')'."\n".');'."\n".'$ext_info = $GLOBALS[\'ext_info_stack\'][count($GLOBALS[\'ext_info_stack\']) - 1];';

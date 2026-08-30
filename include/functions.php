@@ -18,12 +18,30 @@ function forum_htmlencode($str)
 }
 
 
-// Trim whitespace including non-breaking space
 function forum_trim($str, $charlist = " \t\n\r\0\x0B\xC2\xA0")
 {
 	return utf8_trim($str, $charlist);
 }
 
+
+// Safely unserialize data that originates from the database (no object instantiation)
+function forum_safe_unserialize($str, $default = array())
+{
+	if (!is_string($str) || trim($str) === '')
+		return $default;
+
+	$data = @unserialize($str, array('allowed_classes' => false));
+
+	return ($data === false) ? $default : $data;
+}
+
+
+// Escape LIKE wildcards ('%' and '_') so they are treated as literals when searching
+// NOTE: call this BEFORE converting '*' to the '%' wildcard
+function forum_like_escape($str)
+{
+	return addcslashes($str, '%_');
+}
 
 // Convert \r\n and \r to \n
 function forum_linebreaks($str)
@@ -1191,6 +1209,42 @@ function get_current_url($max_length = 0)
 }
 
 
+// Returns a safe redirect destination: only relative forum URLs or the same host as $base_url are allowed
+function forum_safe_redirect_url($url, $default_url = '')
+{
+	global $base_url;
+
+	if ($url == '')
+		return $default_url;
+
+	// Strip CRLF and encoded CR/LF (protects against header injection in redirect())
+	$url = preg_replace('#[\r\n]|%0[ad]#i', '', $url);
+
+	// Absolute URLs: only allow the same host as the forum's base URL
+	if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $url))
+	{
+		$url_host = parse_url($url, PHP_URL_HOST);
+		$base_host = parse_url($base_url, PHP_URL_HOST);
+
+		if ($url_host !== false && $base_host !== false && strtolower((string)$url_host) === strtolower((string)$base_host))
+			return $url;
+
+		return $default_url;
+	}
+
+	// Protocol-relative URLs are treated as external
+	if (strpos($url, '//') === 0)
+		return $default_url;
+
+	// Reject URLs with a scheme-like prefix (javascript:, data:, vbscript:, mailto:, etc.)
+	if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $url))
+		return $default_url;
+
+	// Everything else is treated as a relative forum URL
+	return $url;
+}
+
+
 // Checks if a word is a valid searchable word
 function validate_search_word($word)
 {
@@ -1354,7 +1408,7 @@ function authenticate_user($user, $password, $password_is_hash = false)
 }
 
 
-// Attempt to login with the user ID and password hash from the cookie
+// Attempt to login with the user ID and remember-me token from the cookie
 function cookie_login(&$forum_user)
 {
 	global $forum_db, $db_type, $forum_config, $cookie_name, $cookie_path, $cookie_domain, $cookie_secure, $forum_time_formats, $forum_date_formats;
@@ -1383,10 +1437,34 @@ function cookie_login(&$forum_user)
 	// If this a cookie for a logged in user and it shouldn't have already expired
 	if (intval($cookie['user_id']) > 1 && intval($cookie['expiration_time']) > $now)
 	{
-		authenticate_user(intval($cookie['user_id']), $cookie['password_hash'], true);
+		// Fetch the user row (the cookie no longer contains the password hash)
+		$query = array(
+			'SELECT'	=> 'u.*, g.*, o.logged, o.idle, o.csrf_token, o.prev_url',
+			'FROM'		=> 'users AS u',
+			'JOINS'		=> array(
+				array(
+					'INNER JOIN'	=> 'groups AS g',
+					'ON'			=> 'g.g_id=u.group_id'
+				),
+				array(
+					'LEFT JOIN'		=> 'online AS o',
+					'ON'			=> 'o.user_id=u.id'
+				)
+			),
+			'WHERE'		=> 'u.id='.intval($cookie['user_id'])
+		);
 
-		// We now validate the cookie hash
-		if (!hash_equals($cookie['expire_hash'], sha1($forum_user['salt'].$forum_user['password'].forum_hash(intval($cookie['expiration_time']), $forum_user['salt']))))
+		($hook = get_hook('fn_cookie_login_qr_get_user_data')) ? eval($hook) : null;
+		$result = $forum_db->query_build($query) or error(__FILE__, __LINE__);
+		$forum_user = $forum_db->fetch_assoc($result);
+
+		// We now validate the remember-me cookie: random token signed with the user's salt
+		if ($forum_user)
+		{
+			if (!hash_equals($cookie['expire_hash'], sha1($forum_user['salt'].$cookie['password_hash'].forum_hash(intval($cookie['expiration_time']), $forum_user['salt']))))
+				set_default_user();
+		}
+		else
 			set_default_user();
 
 		// If we got back the default user, the login failed
@@ -1396,9 +1474,9 @@ function cookie_login(&$forum_user)
 			return;
 		}
 
-		// Send a new, updated cookie with a new expiration timestamp
+		// Send a new, updated cookie (same random token, new expiration timestamp)
 		$expire = (intval($cookie['expiration_time']) > $now + $forum_config['o_timeout_visit']) ? $now + 1209600 : $now + $forum_config['o_timeout_visit'];
-		forum_setcookie($cookie_name, base64_encode($forum_user['id'].'|'.$forum_user['password'].'|'.$expire.'|'.sha1($forum_user['salt'].$forum_user['password'].forum_hash($expire, $forum_user['salt']))), $expire);
+		forum_setcookie($cookie_name, base64_encode($forum_user['id'].'|'.$cookie['password_hash'].'|'.$expire.'|'.sha1($forum_user['salt'].$cookie['password_hash'].forum_hash($expire, $forum_user['salt']))), $expire);
 
 		// Set a default language if the user selected language no longer exists
 		if (!file_exists(FORUM_ROOT.'lang/'.$forum_user['language'].'/common.php'))
@@ -2640,7 +2718,7 @@ function clean_forum_moderators()
 	$removed_moderators = array();
 	while ($cur_forum = $forum_db->fetch_assoc($result))
 	{
-		$cur_moderators = unserialize($cur_forum['moderators']);
+		$cur_moderators = forum_safe_unserialize($cur_forum['moderators']);
 		$new_moderators = $cur_moderators;
 
 		// Iterate through each user in the list and check if he/she is in a moderator or admin group

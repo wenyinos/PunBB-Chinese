@@ -102,7 +102,7 @@ function create_search_cache($keywords, $author, $search_in = false, $forum = ar
 								'ON'			=> 'm.word_id=w.id'
 							)
 						),
-						'WHERE'		=> 'w.word LIKE \''.$forum_db->escape(str_replace('*', '%', $cur_word)).'\''
+						'WHERE'		=> 'w.word LIKE \''.$forum_db->escape(str_replace('*', '%', forum_like_escape($cur_word))).'\''
 					);
 
 					// Search in what?
@@ -157,7 +157,7 @@ function create_search_cache($keywords, $author, $search_in = false, $forum = ar
 		$query = array(
 			'SELECT'	=> 'u.id',
 			'FROM'		=> 'users AS u',
-			'WHERE'		=> 'u.username '.($db_type == 'pgsql' ? 'ILIKE' : 'LIKE').' \''.$forum_db->escape(str_replace('*', '%', $author)).'\''
+			'WHERE'		=> 'u.username '.($db_type == 'pgsql' ? 'ILIKE' : 'LIKE').' \''.$forum_db->escape(str_replace('*', '%', forum_like_escape($author))).'\''
 		);
 
 		($hook = get_hook('sf_fn_create_search_cache_qr_get_author')) ? eval($hook) : null;
@@ -317,7 +317,7 @@ function generate_cached_search_query($search_id, &$show_as)
 	$result = $forum_db->query_build($query) or error(__FILE__, __LINE__);
 	if ($row = $forum_db->fetch_assoc($result))
 	{
-		$search_data = unserialize($row['search_data']);
+		$search_data = forum_safe_unserialize($row['search_data']);
 
 		$search_results = $search_data['search_results'];
 		$sort_by = $search_data['sort_by'];

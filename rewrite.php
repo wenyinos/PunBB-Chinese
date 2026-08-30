@@ -65,10 +65,11 @@ foreach ($forum_rewrite_rules as $rule => $rewrite_to)
 				$param_data[1] = isset($param_data[1]) ? $param_data[1] : null;
 
 				// We don't want to be overwriting values in $_REQUEST that were set in POST or COOKIE
+				// We don't want to be overwriting values in $_REQUEST that were set in POST or COOKIE
 				if (!isset($_POST[$param_data[0]]) && !isset($_COOKIE[$param_data[0]]))
-					$_REQUEST[$param_data[0]] = urldecode($param_data[1]);
+					$_REQUEST[$param_data[0]] = $param_data[1];	// Values were already decoded once from REQUEST_URI
 
-				$_GET[$param_data[0]] = urldecode($param_data[1]);
+				$_GET[$param_data[0]] = $param_data[1];
 			}
 		}
 		break;

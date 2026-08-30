@@ -33,8 +33,8 @@ if (isset($_GET['username']) && is_string($_GET['username'])) {
 }
 
 $forum_page['show_group'] = (!isset($_GET['show_group']) || intval($_GET['show_group']) < -1 && intval($_GET['show_group']) > 2) ? -1 : intval($_GET['show_group']);
-$forum_page['sort_by'] = (!isset($_GET['sort_by']) || $_GET['sort_by'] != 'username' && $_GET['sort_by'] != 'registered' && ($_GET['sort_by'] != 'num_posts' || !$forum_page['show_post_count'])) ? 'username' : $_GET['sort_by'];
-$forum_page['sort_dir'] = (!isset($_GET['sort_dir']) || strtoupper($_GET['sort_dir']) != 'ASC' && strtoupper($_GET['sort_dir']) != 'DESC') ? 'ASC' : strtoupper($_GET['sort_dir']);
+$forum_page['sort_by'] = (isset($_GET['sort_by']) && in_array($_GET['sort_by'], array('username', 'registered', 'num_posts'), true) && ($_GET['sort_by'] != 'num_posts' || $forum_page['show_post_count'])) ? $_GET['sort_by'] : 'username';
+$forum_page['sort_dir'] = (isset($_GET['sort_dir']) && in_array(strtoupper($_GET['sort_dir']), array('ASC', 'DESC'), true)) ? strtoupper($_GET['sort_dir']) : 'ASC';
 
 
 // Create any SQL for the WHERE clause
@@ -42,7 +42,7 @@ $where_sql = array();
 $like_command = ($db_type == 'pgsql') ? 'ILIKE' : 'LIKE';
 
 if ($forum_user['g_search_users'] == '1' && $forum_page['username'] != '')
-	$where_sql[] = 'u.username '.$like_command.' \''.$forum_db->escape(str_replace('*', '%', $forum_page['username'])).'\'';
+	$where_sql[] = 'u.username '.$like_command.' \''.$forum_db->escape(str_replace('*', '%', forum_like_escape($forum_page['username']))).'\'';
 if ($forum_page['show_group'] > -1)
 	$where_sql[] = 'u.group_id='.$forum_page['show_group'];
 

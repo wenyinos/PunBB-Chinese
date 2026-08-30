@@ -24,6 +24,10 @@ require FORUM_ROOT.'lang/'.$forum_user['language'].'/login.php';
 $action = isset($_GET['action']) ? $_GET['action'] : null;
 $errors = array();
 
+// Login throttling state (file based, per IP + username)
+$throttle_locked = false;
+$throttle_file = null;
+
 // Login
 if (isset($_POST['form_sent']) && empty($action))
 {
@@ -32,6 +36,27 @@ if (isset($_POST['form_sent']) && empty($action))
 	$save_pass = isset($_POST['save_pass']);
 
 	($hook = get_hook('li_login_form_submitted')) ? eval($hook) : null;
+
+	// Login throttle: per IP + username, file based in the cache directory
+	$throttle_file = FORUM_CACHE_DIR.'throttle_'.md5(get_remote_address().'|'.$form_username).'.php';
+	$throttle_count = 0;
+	$throttle_time = 0;
+	if (file_exists($throttle_file))
+	{
+		$throttle_data = @file_get_contents($throttle_file);
+		if ($throttle_data !== false && preg_match('#^count:(\d+);time:(\d+);$#', $throttle_data, $throttle_matches))
+		{
+			$throttle_count = intval($throttle_matches[1]);
+			$throttle_time = intval($throttle_matches[2]);
+		}
+	}
+
+	// Locked out: too many failed attempts from this IP for this username
+	if ($throttle_count >= 5 && $throttle_time > time() - 900)
+	{
+		$throttle_locked = true;
+		$errors[] = sprintf($lang_login['Login locked'], 15);
+	}
 
 	// Get user info matching login attempt
 	$query = array(
@@ -46,7 +71,11 @@ if (isset($_POST['form_sent']) && empty($action))
 
 	($hook = get_hook('li_login_qr_get_login_data')) ? eval($hook) : null;
 	$result = $forum_db->query_build($query) or error(__FILE__, __LINE__);
-	list($user_id, $group_id, $db_password_hash, $salt) = $forum_db->fetch_row($result);
+	$login_row = $forum_db->fetch_row($result);
+	if ($login_row === false)
+		$user_id = $group_id = $db_password_hash = $salt = null;
+	else
+		list($user_id, $group_id, $db_password_hash, $salt) = $login_row;
 
 	$authorized = false;
 	if (!empty($db_password_hash))
@@ -55,7 +84,6 @@ if (isset($_POST['form_sent']) && empty($action))
 		if (password_verify($form_password, $db_password_hash))
 		{
 			$authorized = true;
-			$form_password_hash = $db_password_hash;
 
 			// Rehash if needed (e.g., cost change)
 			if (password_needs_rehash($db_password_hash, PASSWORD_BCRYPT))
@@ -72,9 +100,8 @@ if (isset($_POST['form_sent']) && empty($action))
 		else
 		{
 			$sha1_in_db = (strlen($db_password_hash) == 40) ? true : false;
-			$form_password_hash = forum_hash($form_password, $salt);
 
-			if ($sha1_in_db && hash_equals($db_password_hash, $form_password_hash))
+			if ($sha1_in_db && hash_equals($db_password_hash, forum_hash($form_password, $salt)))
 				$authorized = true;
 			else if ((!$sha1_in_db && hash_equals($db_password_hash, md5($form_password))) || ($sha1_in_db && hash_equals($db_password_hash, sha1($form_password))))
 				$authorized = true;
@@ -83,28 +110,48 @@ if (isset($_POST['form_sent']) && empty($action))
 			if ($authorized)
 			{
 				$new_hash = forum_hash_password($form_password);
+				$new_salt = random_key(12);
 				$query = array(
 					'UPDATE'	=> 'users',
-					'SET'		=> 'password=\''.$forum_db->escape($new_hash).'\', salt=\''.$forum_db->escape(random_key(12)).'\'',
+					'SET'		=> 'password=\''.$forum_db->escape($new_hash).'\', salt=\''.$forum_db->escape($new_salt).'\'',
 					'WHERE'		=> 'id='.$user_id
 				);
 
 				($hook = get_hook('li_login_qr_update_user_hash')) ? eval($hook) : null;
 				$forum_db->query_build($query) or error(__FILE__, __LINE__);
+
+				// The remember-me cookie below must be signed with the new salt
+				$salt = $new_salt;
 			}
 		}
 	}
 
 	($hook = get_hook('li_login_pre_auth_message')) ? eval($hook) : null;
 
-	if (!$authorized)
+	if (!$authorized && !$throttle_locked)
+	{
 		$errors[] = sprintf($lang_login['Wrong user/pass']);
+
+		// Record the failed attempt and slow down brute force
+		$throttle_count++;
+		$throttle_time = time();
+		@file_put_contents($throttle_file, 'count:'.$throttle_count.';time:'.$throttle_time.';');
+		usleep(300000);
+	}
 
 	// Did everything go according to plan?
 	if (empty($errors))
 	{
+		// Reset throttling on successful login
+		@unlink($throttle_file);
+
+		// Regenerate the session id on privilege escalation
+		forum_session_start();
+		session_regenerate_id(true);
+		@unlink($throttle_file);
+
 		// Update the status if this is the first time the user logged in
-		if ($group_id == FORUM_UNVERIFIED)
+		if ($group_id == FORUM_UNVERIFIED && !empty($user_id))
 		{
 			$query = array(
 				'UPDATE'	=> 'users',
@@ -134,11 +181,16 @@ if (isset($_POST['form_sent']) && empty($action))
 		$forum_db->query_build($query) or error(__FILE__, __LINE__);
 
 		$expire = ($save_pass) ? time() + 1209600 : time() + $forum_config['o_timeout_visit'];
-		forum_setcookie($cookie_name, base64_encode($user_id.'|'.$form_password_hash.'|'.$expire.'|'.sha1($salt.$form_password_hash.forum_hash($expire, $salt))), $expire);
+
+		// Remember-me cookie: random token signed with the user's salt (never the password hash)
+		$remember_token = random_key(32, false, true);
+		forum_setcookie($cookie_name, base64_encode($user_id.'|'.$remember_token.'|'.$expire.'|'.sha1($salt.$remember_token.forum_hash($expire, $salt))), $expire);
 
 		($hook = get_hook('li_login_pre_redirect')) ? eval($hook) : null;
 
-		redirect(forum_htmlencode($_POST['redirect_url']).((substr_count($_POST['redirect_url'], '?') == 1) ? '&amp;' : '?').'login=1', $lang_login['Login redirect']);
+		$redirect_url = forum_safe_redirect_url(isset($_POST['redirect_url']) ? $_POST['redirect_url'] : '', forum_link($forum_url['index']));
+		$redirect_url .= (substr_count($redirect_url, '?') == 1 ? '&' : '?').'login=1';
+		redirect($redirect_url, $lang_login['Login redirect']);
 	}
 }
 
@@ -262,11 +314,13 @@ else if ($action == 'forget' || $action == 'forget_2')
 
 					($hook = get_hook('li_forgot_pass_pre_flood_check')) ? eval($hook) : null;
 
+					// Don't allow password resets for admin accounts (and don't reveal their existence)
 					if ($cur_hit['group_id'] == FORUM_ADMIN)
-						message(sprintf($lang_login['Email important'], '<a href="mailto:'.forum_htmlencode($forum_config['o_admin_email']).'">'.forum_htmlencode($forum_config['o_admin_email']).'</a>'));
+						continue;
 
+					// Rate limit: silently skip accounts that requested a reset recently
 					if ($cur_hit['last_email_sent'] != '' && (time() - $cur_hit['last_email_sent']) < $forgot_pass_timeout && (time() - $cur_hit['last_email_sent']) >= 0)
-						message(sprintf($lang_login['Email flood'], $forgot_pass_timeout));
+						continue;
 
 					// Generate a new password activation key
 					$new_password_key = bin2hex(random_bytes(16));
@@ -292,7 +346,8 @@ else if ($action == 'forget' || $action == 'forget_2')
 				message(sprintf($lang_login['Forget mail'], '<a href="mailto:'.forum_htmlencode($forum_config['o_admin_email']).'">'.forum_htmlencode($forum_config['o_admin_email']).'</a>'));
 			}
 			else
-				$errors[] = sprintf($lang_login['No e-mail match'], forum_htmlencode($email));
+				// Generic message: do not reveal whether the e-mail address is registered
+				message(sprintf($lang_login['Forget mail'], '<a href="mailto:'.forum_htmlencode($forum_config['o_admin_email']).'">'.forum_htmlencode($forum_config['o_admin_email']).'</a>'));
 		}
 	}
 
