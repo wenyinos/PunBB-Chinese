@@ -1,14 +1,14 @@
-# PunBB 1.4.6 中文汉化版
+# PunBB-Chinese
 
-基于 [PunBB](https://punbb.informer.com/) 1.4.6 的简体中文汉化版本，已移植至 PHP 8.4+。
+基于 [PunBB](https://punbb.informer.com/) 1.4.6 的简体中文汉化与安全加固版本，已适配 PHP 8.4+。
 
 ## 特性
 
 - 完整简体中文语言包（`lang/Chinese/`）
 - 双主题支持：Oxygen（经典）+ WenYin（紫色现代风格）
-- PHP 8.4+ 兼容（已移除已弃用函数、修复类型安全）
-- bcrypt 密码哈希（自动升级旧 SHA1/MD5 哈希）
-- 增强的安全防护（CSRF、XSS、SQL 注入、会话固定、Host 头注入等）
+- PHP 8.4+ 兼容（已适配 PHP 8.4/8.5，移除已弃用函数并修复类型安全）
+- bcrypt 密码哈希（新用户直接 bcrypt 落库，自动升级旧 SHA1/MD5 哈希）
+- 增强的安全防护（全站 CSRF、XSS、SQL 注入、登录限流、会话固定、Host 头注入等）
 - 支持 MySQLi 5.6+ / PostgreSQL 9.1+ / SQLite 3
 
 ## 快速安装
@@ -54,16 +54,16 @@ PunBB 原版主题，轻量简洁。
 
 已修复的主要安全问题：
 - 数据库升级脚本缺少身份验证（现需管理员登录）
-- SQLite 数据库文件 Web 访问保护
-- 存储型 XSS（公告、规则、维护消息、论坛描述）
-- Host Header 注入防护
-- 开放重定向修复
-- Cookie SameSite/HttpOnly 属性
+- SQLite 数据库文件与 `config.php` Web 访问保护（Apache `.htaccess`）
+- 存储型 XSS（公告、规则、维护消息、论坛描述及搜索页）
+- Host Header 注入防护与开放重定向修复
+- Cookie SameSite/HttpOnly 属性与登录会话 ID 重建
 - 会话固定防护（移除 GET 参数 Session ID）
-- 密码哈希迁移至 bcrypt
-- 密码重置密钥增强至128位熵
-- 时序安全的密码比较（hash_equals）
-- bcrypt 登录 Cookie 哈希传递修复
+- 密码哈希迁移至 bcrypt（`users.password` 扩列至 `VARCHAR(255)`，旧哈希登录透明升级）
+- 记住我 Cookie 改为随机 128 位 token + 每用户 salt 签名（不再存储密码哈希）
+- 登录速率限制（按 IP+用户名限流锁定）与全站 CSRF 强制校验
+- 密码重置密钥增强至 128 位熵、限时过期与消除账号枚举提示
+- 时序安全的密钥比较（`hash_equals`）与反序列化 `allowed_classes=false` 加固
 
 ## 扩展安装
 
@@ -76,11 +76,11 @@ PunBB 原版主题，轻量简洁。
 本项目基于 [GNU General Public License v2](http://www.gnu.org/licenses/gpl.html) 许可证发布。
 
 原 PunBB &copy; 2002-2012 PunBB，部分代码基于 FluxBB.org &copy; 2008-2009。
-中文汉化及 PHP 8.4+ 移植 &copy; 2026 [wenyinos](https://github.com/wenyinos/punbb-1.4.6-chinese)。
+中文汉化及 PHP 8.4+ 移植 &copy; 2026 [wenyinos](https://github.com/wenyinos/PunBB-Chinese)。
 
 ## 链接
 
 - [原版 PunBB 官网](https://punbb.informer.com/)
-- [本项目 GitHub](https://github.com/wenyinos/punbb-1.4.6-chinese)
+- [本项目 GitHub](https://github.com/wenyinos/PunBB-Chinese)
 - [PunBB 扩展仓库](https://punbb.informer.com/extensions/)
 - [PunBB 社区论坛](https://punbb.informer.com/forums/)

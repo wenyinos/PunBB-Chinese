@@ -4,7 +4,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## 项目概述
 
-PunBB 1.4.6 中文汉化版 — 基于 PHP 的轻量论坛程序。原始代码 (C) 2002-2012 PunBB，GPL v2 许可证。
+PunBB-Chinese — 基于 PunBB 1.4.6 的简体中文轻量论坛程序（已适配 PHP 8.4+）。原始代码 (C) 2002-2012 PunBB，GPL v2 许可证。
 
 ## 技术栈
 
