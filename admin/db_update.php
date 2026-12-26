@@ -11,7 +11,7 @@
 
 
 define('UPDATE_TO', '1.4.6');
-define('UPDATE_TO_DB_REVISION', 5);
+define('UPDATE_TO_DB_REVISION', 6);
 
 // The number of items to process per pageview (lower this if the update script times out during UTF-8 conversion)
 define('PER_PAGE', 300);
@@ -808,6 +808,9 @@ if (strpos($cur_version, '1.2') === 0 && $db_seems_utf8 && !isset($_GET['force']
 			$forum_db->create_table('forum_subscriptions', $schema);
 		}
 
+
+		// Widen the password field to hold bcrypt hashes (60 chars)
+		$forum_db->alter_field('users', 'password', 'VARCHAR(255)', false, '');
 
 		// Make all e-mail fields VARCHAR(80)
 		$forum_db->alter_field('bans', 'email', 'VARCHAR(80)', true);

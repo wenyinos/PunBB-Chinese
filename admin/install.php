@@ -420,7 +420,6 @@ else
 
 	if (utf8_strlen($base_url) == 0)
 		error($lang_install['Missing base url']);
-		error($lang_install['Missing base url']);
 
 	if (!file_exists(FORUM_ROOT.'lang/'.$default_lang.'/common.php'))
 		error($lang_install['Invalid language']);
@@ -1335,7 +1334,7 @@ else
 				'default'		=> '\'\''
 			),
 			'password'			=> array(
-				'datatype'		=> 'VARCHAR(40)',
+				'datatype'		=> 'VARCHAR(255)',
 				'allow_null'	=> false,
 				'default'		=> '\'\''
 			),

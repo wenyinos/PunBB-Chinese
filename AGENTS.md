@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
 
 ## 项目概述
 
@@ -11,7 +11,7 @@ PunBB 1.4.6 中文汉化版 — 基于 PHP 的轻量论坛程序。原始代码 
 - PHP 8.4+（纯过程式，无框架）
 - 数据库：MySQL 5.6+ (MySQLi) / PostgreSQL 9.1+ / SQLite 3
 - 模板引擎：自研 `include/template/` 下的 `.tpl` 文件
-- 前端样式：`style/Oxygen/`（含 CSS 和图片）
+- 前端样式：`style/WenYin/`（含 CSS 和模板）
 - 语言包：`lang/English/`、`lang/Chinese/`
 
 ## 架构说明
@@ -36,7 +36,7 @@ include/common.php
 - `admin/` — 后台管理页面（settings、users、forums、groups 等），共用 `common_admin.php`
 - `extensions/` — 插件目录，通过后台 Extensions 页面安装/启用
 - `lang/English/` — 语言文件，按页面命名（如 `index.php`、`viewtopic.php`）
-- `style/Oxygen/` — 主题样式文件和 CSS
+- `style/WenYin/` — 主题样式文件和 CSS（含 main.tpl 等全套模板）
 
 ### 数据库抽象
 
@@ -74,5 +74,5 @@ include/common.php
 
 - 代码为纯过程式 PHP，无 OOP（数据库层除外），所有状态通过全局变量传递：`$forum_user`、`$forum_config`、`$forum_db`、`$forum_page`
 - `parser.php` 处理 BBCode 和用户输入，修改时务必注意 XSS 安全
-- `functions.php` 是最大的文件（~1500+ 行），包含所有核心函数
+- `functions.php` 是最大的文件（3600+ 行），包含所有核心函数
 - 用户权限通过 `forum_user` 数组中的 `g_*` 字段控制，修改权限逻辑需同时更新 `admin/groups.php`

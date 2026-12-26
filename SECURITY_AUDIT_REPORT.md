@@ -80,6 +80,19 @@
 | N-13 | rewrite.php 二次 urldecode（`%25` 绕过） | ✅ 已修复（见 M-05） |
 | N-14 | 头像上传仅依赖客户端 MIME | ✅ 已复核：`getimagesize()` 内容检测 + 扩展名由内容决定，面收窄（见 M-13） |
 
+### 部署验证补充（2026-12-26，MySQL 5.7 + PHP 8.5 全新安装）
+
+| 编号 | 发现 | 状态 |
+| --- | --- | --- |
+| R-01 | `a80b099` 在 `admin/install.php` 的 base_url 校验后误重复插入一行 `error($lang_install['Missing base url']);`（无大括号 → 无条件执行）→ 安装流程永久中断于「Missing base url」 | ✅ 已修复：删除重复行 |
+| R-02 | `users.password` 列仍为 `VARCHAR(40)`，装不下 bcrypt 哈希（60 字符）→ 新用户注册 / 旧哈希登录透明升级时 `Data too long for column 'password'` fatal | ✅ 已修复：schema 改为 `VARCHAR(255)`；`admin/db_update.php` 增加 `alter_field` 迁移；数据库修订号 5→6（`include/constants.php`、`admin/db_update.php`） |
+| R-03 | N-05 部分残留：`generate_config_file()` 中 `$db_type`、`$db_host` 仍未 `addslashes`（安装期可向生成的 config.php 注入 PHP 代码） | ⚠️ 未修复（待办） |
+
+运行时验证补充（2026-12-26）：
+- 全新安装（MySQL 5.7）：安装成功，创建 21 张表；
+- 管理员登录：302 成功，旧 SHA1 哈希透明升级为 `$2y$` bcrypt（60 字符）；
+- 首页与 login.php 返回 200，标题正常。
+
 ---
 
 ## 三、认证与会话（当前实现）
