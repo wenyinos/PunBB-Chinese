@@ -5,7 +5,7 @@
 ## 特性
 
 - 完整简体中文语言包（`lang/Chinese/`）
-- 双主题支持：Oxygen（经典）+ WenYin（紫色现代风格）
+- 双主题支持：WenYin（默认，仿 Xiuno BBS 经典蓝灰高密度风格）+ Legacy（原版经典主题）
 - PHP 8.4+ 兼容（已适配 PHP 8.4/8.5，移除已弃用函数并修复类型安全）
 - bcrypt 密码哈希（新用户直接 bcrypt 落库，自动升级旧 SHA1/MD5 哈希）
 - 增强的安全防护（全站 CSRF、XSS、SQL 注入、登录限流、会话固定、Host 头注入等）
@@ -32,21 +32,21 @@
 ├── include/          核心逻辑（函数、数据库抽象、模板引擎、解析器）
 ├── lang/             语言包（English/、Chinese/）
 ├── style/            主题样式
-│   ├── Oxygen/       经典主题
-│   └── WenYin/       紫色现代主题（离线运行，仿 wenyinos.com 风格）
+│   ├── WenYin/       默认主题（仿 Xiuno BBS 蓝灰高密度风格，全离线）
+│   └── Legacy/       原版经典主题（原 Oxygen）
 ├── cache/            模板缓存
 └── img/              图片及头像
 ```
 
 ## 主题
 
-### Oxygen（经典主题）
-PunBB 原版主题，轻量简洁。
+### WenYin（默认主题）
+仿照 Xiuno BBS 4.x 设计：经典蓝灰配色 + 主蓝吸顶顶栏 + 2A 全宽楼层流，高信息密度且深度适配移动端，完全自包含、全离线运行、零外部 CDN/字体/框架依赖。
 
-### WenYin（紫色现代主题）
-视觉风格仿照 [wenyinos.com](https://wenyinos.com/)，紫色渐变头部 + 卡片化布局，完全自包含，全离线运行，无外部 CDN 依赖。
+### Legacy（原版经典主题）
+PunBB 原版主题（原 `Oxygen`），保留传统界面习惯与轻量结构。
 
-切换方式：管理后台 → 设置 → 默认样式 → 选择 `WenYin`。
+切换方式：管理后台 → 设置 → 默认样式 → 在 `WenYin` 与 `Legacy` 间切换。
 
 ## 安全审计
 

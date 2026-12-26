@@ -133,7 +133,7 @@ if (!isset($_POST['form_sent']))
 <head>
 	<meta charset="utf-8" />
 	<title>PunBB Installation</title>
-	<link rel="stylesheet" type="text/css" href="<?php echo FORUM_ROOT ?>style/Oxygen/Oxygen.min.css" />
+	<link rel="stylesheet" type="text/css" href="<?php echo FORUM_ROOT ?>style/Legacy/Legacy.min.css" />
 </head>
 <body>
 <div id="brd-install" class="brd-page">
@@ -1484,7 +1484,7 @@ else
 			'style'				=> array(
 				'datatype'		=> 'VARCHAR(25)',
 				'allow_null'	=> false,
-				'default'		=> '\'Oxygen\''
+				'default'		=> '\'WenYin\''
 			),
 			'num_posts'			=> array(
 				'datatype'		=> 'INT(10) UNSIGNED',
@@ -1673,7 +1673,7 @@ else
 		'o_smilies_sig'				=> "'1'",
 		'o_make_links'				=> "'1'",
 		'o_default_lang'			=> "'".$forum_db->escape($default_lang)."'",
-		'o_default_style'			=> "'Oxygen'",
+		'o_default_style'			=> "'WenYin'",
 		'o_default_user_group'		=> "'3'",
 		'o_topic_review'			=> "'15'",
 		'o_disp_topics_default'		=> "'30'",
@@ -1904,7 +1904,7 @@ else
 <head>
 	<meta charset="utf-8" />
 	<title>PunBB Installation</title>
-	<link rel="stylesheet" type="text/css" href="<?php echo FORUM_ROOT ?>style/Oxygen/Oxygen.min.css" />
+	<link rel="stylesheet" type="text/css" href="<?php echo FORUM_ROOT ?>style/Legacy/Legacy.min.css" />
 </head>
 <body>
 <div id="brd-install" class="brd-page">

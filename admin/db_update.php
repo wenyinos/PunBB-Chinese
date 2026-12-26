@@ -133,16 +133,16 @@ if (!isset($base_url))
 	$base_url = $forum_config['o_base_url'];
 
 // There's no $forum_user, but we need the style element
-// We default to Oxygen if the default style is invalid (a 1.2 to 1.3 upgrade most likely)
+// We default to WenYin if the default style is invalid (a 1.2 to 1.3 upgrade most likely)
 if (file_exists(FORUM_ROOT.'style/'.$forum_config['o_default_style'].'/'.$forum_config['o_default_style'].'.php'))
 	$forum_user['style'] = $forum_config['o_default_style'];
 else
 {
-	$forum_user['style'] = 'Oxygen';
+	$forum_user['style'] = 'WenYin';
 
 	$query = array(
 		'UPDATE'	=> 'config',
-		'SET'		=> 'conf_value = \'Oxygen\'',
+		'SET'		=> 'conf_value = \'WenYin\'',
 		'WHERE'		=> 'conf_name = \'o_default_style\''
 	);
 
@@ -476,7 +476,7 @@ switch ($stage)
 <head>
 	<meta charset="utf-8" />
 	<title>PunBB Database Update</title>
-	<link rel="stylesheet" type="text/css" href="<?php echo $base_url ?>/style/Oxygen/Oxygen.min.css" />
+	<link rel="stylesheet" type="text/css" href="<?php echo $base_url ?>/style/Legacy/Legacy.min.css" />
 	<script type="text/javascript" src="<?php echo $base_url ?>/include/js/min/punbb.common.min.js"></script>
 </head>
 <body>
@@ -2188,7 +2188,7 @@ if (strpos($cur_version, '1.2') === 0 && $db_seems_utf8 && !isset($_GET['force']
 <head>
 	<meta charset="utf-8" />
 	<title>PunBB Database Update</title>
-	<link rel="stylesheet" type="text/css" href="<?php echo $base_url ?>/style/Oxygen/Oxygen.min.css" />
+	<link rel="stylesheet" type="text/css" href="<?php echo $base_url ?>/style/Legacy/Legacy.min.css" />
 	<script type="text/javascript" src="<?php echo $base_url ?>/include/js/min/punbb.common.min.js"></script>
 </head>
 <body>
