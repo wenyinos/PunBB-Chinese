@@ -53,7 +53,7 @@ class Loader
 
 	// Clone forbiden
 	public function __clone() {
-		trigger_error('Clone is forbiden.', E_USER_ERROR);
+		throw new RuntimeException('Clone is forbiden.');
 	}
 
 

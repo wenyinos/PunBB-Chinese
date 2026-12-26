@@ -64,7 +64,7 @@ function utf8_strpos($str, $needle, $offset = NULL) {
     } else {
 
         if ( !is_int($offset) ) {
-            trigger_error('utf8_strpos: Offset must be an integer',E_USER_ERROR);
+            throw new RuntimeException('utf8_strpos: Offset must be an integer');
             return FALSE;
         }
 

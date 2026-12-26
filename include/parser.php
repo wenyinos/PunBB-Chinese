@@ -55,7 +55,7 @@ function preparse_bbcode($text, &$errors, $is_signature = false)
 
 		// Tidy up lists
 		$pattern_callback = '%\[list(?:=([1a*]))?+\]((?:(?>.*?(?=\[list(?:=[1a*])?+\]|\[/list\]))|(?R))*)\[/list\]%is';
-		$text = preg_replace_callback($pattern_callback, function($matches, $errors) {
+		$text = preg_replace_callback($pattern_callback, function($matches) use (&$errors) {
 		    return preparse_list_tag($matches[2], $matches[1], $errors);
         }, $text);
 		$text = str_replace('*'."\0".']', '*]', $text);
@@ -519,7 +519,7 @@ function preparse_tags($text, &$errors, $is_signature = false)
 //
 // Preparse the contents of [list] bbcode
 //
-function preparse_list_tag($content, $type = '*', &$errors)
+function preparse_list_tag($content, $type = '*', &$errors = null)
 {
 	global $lang_common;
 
@@ -529,7 +529,7 @@ function preparse_list_tag($content, $type = '*', &$errors)
 	if (strpos($content,'[list') !== false)
 	{
 		$pattern_callback = '%\[list(?:=([1a*]))?+\]((?:(?>.*?(?=\[list(?:=[1a*])?+\]|\[/list\]))|(?R))*)\[/list\]%is';
-		$content = preg_replace_callback($pattern_callback, $callback = function($matches, $errors) {
+		$content = preg_replace_callback($pattern_callback, $callback = function($matches) use (&$errors) {
 		    return preparse_list_tag($matches[2], $matches[1], $errors);
         }, $content);
 	}

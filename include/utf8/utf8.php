@@ -46,7 +46,7 @@ if ( extension_loaded('mbstring')) {
 */
 $UTF8_ar = array();
 if ( preg_match('/^.{1}$/u',"ñ",$UTF8_ar) != 1 ) {
-    trigger_error('PCRE is not compiled with UTF-8 support',E_USER_ERROR);
+    throw new RuntimeException('PCRE is not compiled with UTF-8 support');
 }
 unset($UTF8_ar);
 

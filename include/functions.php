@@ -284,7 +284,6 @@ function get_remote_file($url, $timeout, $head_only = false, $max_redirects = 10
 		// Grab the page
 		$content = @curl_exec($ch);
 		$responce_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-		curl_close($ch);
 
 		// Process 301/302 redirect
 		if ($content !== false && ($responce_code == '301' || $responce_code == '302') && $max_redirects > 0)
@@ -400,8 +399,8 @@ function get_remote_file($url, $timeout, $head_only = false, $max_redirects = 10
 		// Did we get anything?
 		if ($content !== false)
 		{
-			// Gotta love the fact that $http_response_header just appears in the global scope (*cough* hack! *cough*)
-			$result['headers'] = $http_response_header;
+			// Retrieves the last response headers (PHP 8.4+; replaces the deprecated $http_response_header)
+			$result['headers'] = http_get_last_response_headers();
 			if (!$head_only)
 				$result['content'] = $content;
 		}

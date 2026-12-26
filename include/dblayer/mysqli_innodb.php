@@ -30,6 +30,9 @@ class DBLayer
 	{
 		$this->prefix = $db_prefix;
 
+		// Use PunBB's own error handling instead of PHP 8.1+ mysqli exceptions
+		mysqli_report(MYSQLI_REPORT_OFF);
+
 		// Was a custom port supplied with $db_host?
 		if (strpos($db_host, ':') !== false)
 			list($db_host, $db_port) = explode(':', $db_host);
